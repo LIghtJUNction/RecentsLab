@@ -39,15 +39,22 @@ trap cleanup EXIT
     -gpu swiftshader -feature -Vulkan -cores 2 -memory 2048 >"$tmp/emulator.log" 2>&1 &
 pid=$!
 ready() {
-    for ((i=0; i<100; i++)); do
+    for ((i=0; i<55; i++)); do
         kill -0 "$pid" 2>/dev/null || { tail -20 "$tmp/emulator.log"; stop emulator_exit; }
         if ours && [[ $(device shell getprop sys.boot_completed) == 1 ]]; then
             [[ $(device shell getprop ro.build.version.sdk) == 36 ]] || stop wrong_sdk
             [[ $(device shell getprop ro.kernel.qemu) == 1 || $(device shell getprop ro.boot.qemu) == 1 ]] || stop wrong_target
             return
         fi
+        if (( i % 8 == 3 )); then
+            adb devices
+            device emu avd status || :
+            if device emu avd status | grep -qi stopped; then device emu avd start || :; fi
+            timeout 5 adb reconnect offline || :
+        fi
         sleep 2
     done
+    tail -22 "$tmp/emulator.log"
     stop boot_timeout
 }
 snapshot() {
@@ -61,15 +68,6 @@ snapshot() {
 ready
 # Let the Launcher and SystemUI finish their first boot before freezing the VM.
 sleep 15
-marker="/data/local/tmp/$name"
-ours && device shell "test ! -e '$marker'" || stop marker_preflight
-snapshot save clean36
-snapshot list
-ours && device shell "mkdir '$marker' && test -d '$marker'" || stop marker_failed
-snapshot load clean36
-ready
-device shell "test ! -e '$marker'" || stop marker_not_restored
-echo 'snapshot=verified_marker_reverted'
 for attempt in 1 2 3; do
     sleep 5
     echo "probe_attempt=$attempt"
@@ -95,3 +93,17 @@ else
     echo 'magisk_cli=not_visible'
 fi
 echo 'switch=not_attempted_clean_sdk_image'
+
+marker="/data/local/tmp/$name"
+ours && device shell "test ! -e '$marker'" || stop marker_preflight
+snapshot save clean36
+snapshot list
+ours && device shell "mkdir '$marker' && test -d '$marker'" || stop marker_failed
+snapshot load clean36
+sleep 4
+timeout 8 adb reconnect offline || :
+ready
+device shell "test ! -e '$marker'" || stop marker_not_restored
+echo 'snapshot=verified_marker_reverted'
+ours || stop wrong_avd_after_restore
+echo "post_restore_home=$(device shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tail -n1)"
