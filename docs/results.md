@@ -33,11 +33,30 @@ selected=coloros16
 
 ## 云端 Android 16 AOSP
 
-[第一次完成启动和快照加载的记录](https://github.com/LIghtJUNction/RecentsLab/actions/runs/48701124002) 使用 `system-images;android-36;default;x86_64`。原厂 HOME 和 Recents 都属于 Launcher3。框架已采用 `com.android.launcher3/com.android.quickstep.RecentsActivity`。首次探测未读到 SystemUI 的直接绑定证据。
+[云端实测日志](https://github.com/LIghtJUNction/RecentsLab/actions/runs/48702156741) 使用 `system-images;android-36;default;x86_64`，构建 `BE2A.250530.026.D1/13818094`。系统启动稳定后，资源和任务管理器均明确指向 Launcher3，SystemUI 的绑定字段也指向同一组件。
 
-只找到了一个系统级 Quickstep 提供方，未发现 Magisk CLI。该镜像缺少独立 HOME 和第二个预置的系统级 Quickstep 实现，不满足替换实验条件。没有执行切换、切换后的手势测试或禁用后重启恢复。测试替身的 Android 资源覆盖已编译并验签，未在此镜像加载。
+```text
+home=com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher
+recents=com.android.launcher3/com.android.quickstep.RecentsActivity
+framework=com.android.launcher3/com.android.quickstep.RecentsActivity
+bound_component=com.android.launcher3/com.android.quickstep.RecentsActivity
+bound_user=0
+isConnected=true
+mBound=true
+binding=connected
+navigation_mode=0
+selinux=Enforcing
+system_quickstep_packages=1
+services=com.android.launcher3/com.android.quickstep.TouchInteractionService
+blocked=no_second_system_quickstep
+switch=not_attempted_clean_sdk_image
+snapshot=verified_marker_reverted
+post_restore_home=com.android.launcher3/.uioverrides.QuickstepLauncher
+```
 
-[单独验证数据恢复的运行](https://github.com/LIghtJUNction/RecentsLab/actions/runs/48701432502) 收到快照载入成功的响应，随后等待 Android 就绪超时。此轮未确认临时标记已被清除，不能据此判定恢复成功。
+保存 `clean36` 快照后创建临时空目录。恢复时确认目录已经消失，且 HOME 展开短类名后与原组件相同。[较早一次加载超时](https://github.com/LIghtJUNction/RecentsLab/actions/runs/48701432502)，验证脚本现会先记录启动基线，再检查恢复后的连接和临时标记。
+
+镜像只找到一个系统级 Quickstep 提供方，未发现 Magisk CLI。HOME 与原厂提供方同包，导航模式为 0。该镜像缺少独立 HOME、第二个预置 Quickstep 和手势导航基线。两份实验资源覆盖均已编译并验签，均未加载。第三方切换、手势和禁用后重启恢复均待验。快照恢复只验证 AVD 的恢复能力。
 
 ## 自动化
 
