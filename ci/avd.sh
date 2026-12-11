@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One disposable GitHub-hosted emulator. No APK, root, UI input or device writes.
+# One disposable GitHub-hosted emulator. Only a disposable marker inside the verified AVD.
 set -euo pipefail
 mkdir -p evidence
 exec > >(tee evidence/avd.log) 2>&1
@@ -59,12 +59,31 @@ snapshot() {
     if [[ $1 == list ]]; then grep -qw clean36 <<<"$reply" || stop snapshot_not_listed; fi
 }
 ready
+# Let the Launcher and SystemUI finish their first boot before freezing the VM.
+sleep 15
+marker="/data/local/tmp/$name"
+ours && device shell "test ! -e '$marker'" || stop marker_preflight
 snapshot save clean36
 snapshot list
+ours && device shell "mkdir '$marker' && test -d '$marker'" || stop marker_failed
 snapshot load clean36
 ready
-echo 'snapshot=save_list_load_acknowledged'
-device shell sh -s < module/core/probe.sh || stop probe_failed
+device shell "test ! -e '$marker'" || stop marker_not_restored
+echo 'snapshot=verified_marker_reverted'
+for attempt in 1 2 3; do
+    sleep 5
+    echo "probe_attempt=$attempt"
+    timeout 45 adb -s "$serial" shell sh -s < module/core/probe.sh | tr -d '\r' | tee "$tmp/probe" || stop probe_failed
+    if grep -q '^binding=connected$' "$tmp/probe"; then break; fi
+done
+if ! grep -q '^binding=connected$' "$tmp/probe"; then
+    echo 'blocked=stock_binding_unconfirmed'
+    timeout 30 adb -s "$serial" shell dumpsys -t 20 activity service com.android.systemui/.SystemUIService |
+        grep -E 'ProxyService state:|mRecentsComponentName=|mQuickStepIntent=|mCurrentBoundedUserId=|mBound=|isConnected=|DUMP TIMEOUT|Permission Denial' | head -n 16 || :
+fi
+echo "navigation_mode=$(device shell settings get secure navigation_mode)"
+echo "selinux=$(device shell getenforce)"
+if device shell test -e /product/overlay/config/config.xml; then echo 'product_overlay_config=present'; else echo 'product_overlay_config=absent'; fi
 services=$(device shell cmd package query-services --components --query-flags 1048576 --user 0 -a android.intent.action.QUICKSTEP_SERVICE) || stop service_query
 count=$(awk -F/ '/^[a-zA-Z0-9_.]+\/[a-zA-Z0-9_.$]+$/ {if (!seen[$1]++) n++} END {print n+0}' <<<"$services")
 echo "system_quickstep_packages=$count"
