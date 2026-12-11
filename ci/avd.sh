@@ -15,7 +15,7 @@ name="recents_${tmp##*.}"
 launch=()
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
     [[ $(stat -c %G /dev/kvm) == kvm ]] || stop kvm_inaccessible
-    launch=(sudo -n -u "$USER" -g kvm env "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "ANDROID_HOME=$sdk" "HOME=$HOME" "PATH=$PATH")
+    launch=(sudo -n runuser -u "$USER" -g kvm -- env "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "ANDROID_HOME=$sdk" "HOME=$HOME" "PATH=$PATH")
 fi
 for variant in default google_apis; do
     image="system-images;android-36;$variant;x86_64"
