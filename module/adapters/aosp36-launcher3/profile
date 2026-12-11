@@ -1,0 +1,6 @@
+platform=aosp
+model=emulator
+sdk=36
+mode=snapshot
+component=com.android.launcher3/com.android.quickstep.RecentsActivity
+service=com.android.launcher3/com.android.quickstep.TouchInteractionService

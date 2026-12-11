@@ -1,0 +1,6 @@
+platform=coloros
+model=PHK110
+sdk=36
+mode=observe
+component=com.android.launcher/com.android.quickstep.RecentsActivity
+service=com.android.launcher/com.android.quickstep.TouchInteractionService

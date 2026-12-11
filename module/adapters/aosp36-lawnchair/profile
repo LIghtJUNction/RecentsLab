@@ -1,0 +1,6 @@
+platform=aosp
+model=emulator
+sdk=36
+mode=snapshot
+component=app.lawnchair/com.android.quickstep.RecentsActivity
+service=app.lawnchair/com.android.quickstep.TouchInteractionService

@@ -1,0 +1,34 @@
+name: Module
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Select SDK 36
+        run: |
+          if [[ ! -e "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+      - name: Build and test both packages
+        run: |
+          for f in module/*.sh module/core/*.sh; do sh -n "$f"; done
+          bash -n ci/avd.sh
+          python3 -B tools/build.py --lab
+          python3 -B -m unittest discover -s tests -v
+          python3 -B -m unittest -v lab.test_verify
+          (cd dist && sha256sum -c *.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recentslab-probe
+          path: dist/*-probe.zip*
+          if-no-files-found: error

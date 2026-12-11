@@ -1,0 +1,6 @@
+id=recentslab
+name=RecentsLab
+version=0.1.0
+versionCode=100
+author=LIghtJUNction
+description=Read-only HOME, Recents and Quickstep diagnostics. Action shows compatible adapters. No boot service.
