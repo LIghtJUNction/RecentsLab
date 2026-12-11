@@ -1,0 +1,22 @@
+name: API 36 snapshot probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ci/avd.sh', 'module/core/probe.sh', '.github/workflows/avd.yml']
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash ci/avd.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snapshot-probe
+          path: evidence/
